@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Botanical Music Box - Lush Edition</title>
+    <style>
+        :root {
+            --bg-color: #e9f2e6;
+            --accent: #a7c491;
+            --accent-dark: #6b8c5a;
+            --text-color: #5a6b52;
+            --case-color: #ffffff;
+            --window-header: #a7c491;
+        }
+
+        body {
+            font-family: "Courier New", Courier, monospace;
+            background-color: var(--bg-color);
+            background-image: url("https://www.transparenttextures.com/patterns/felt.png");
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh; margin: 0; color: var(--text-color); overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- PLAYER --- */
+        #player-container {
+            width: 340px; background: var(--case-color); border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(107, 140, 90, 0.15);
+            display: flex; flex-direction: column; align-items: center;
+            padding: 0 0 35px 0; position: relative; border: 3px solid var(--accent-dark); z-index: 10;
+        }
+
+        .window-top {
+            width: 100%; height: 45px; background: var(--window-header);
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 3px solid var(--accent-dark); border-radius: 25px 25px 0 0;
+        }
+
+        .window-title { font-size: 12px; font-weight: bold; color: white; margin-left: 18px; }
+        .window-dots { margin-right: 10px; color: white; letter-spacing: 4px; font-size: 22px; cursor: pointer; padding: 10px 20px; touch-action: manipulation; }
+
+        #photo-frame {
+            width: 280px; height: 190px; background: #fdfdfd; margin-top: 25px;
+            border: 2px solid var(--accent); outline: 10px solid var(--case-color);
+            overflow: hidden; border-radius: 8px; position: relative;
+        }
+
+        .img-layer { position: absolute; width: 100%; height: 100%; background-size: cover; background-position: center; transition: opacity 1.5s ease-in-out; opacity: 0; }
+        .img-layer.active { opacity: 1; }
+
+        #waveform { width: 80%; height: 12px; background: #f0f5ed; margin-top: 40px; border-radius: 20px; border: 2px solid var(--accent); overflow: hidden; }
+        #progress-bar { width: 0%; height: 100%; background: var(--accent-dark); }
+
+        #crank-area { width: 125px; height: 125px; position: relative; margin-top: 35px; touch-action: none; background: #fff; border-radius: 50%; border: 2.5px dashed var(--accent); }
+        #handle { width: 100%; height: 100%; position: absolute; transform-origin: center; cursor: grab; }
+        .handle-visual { position: absolute; top: 50%; left: 50%; width: 65px; height: 14px; background: var(--accent); border-radius: 20px; transform: translateY(-50%); }
+        .knob-visual { position: absolute; right: -15px; top: -20px; width: 48px; height: 48px; background: #fff; border-radius: 50%; border: 3.5px solid var(--accent-dark); display: flex; align-items: center; justify-content: center; }
+        .knob-visual::after { content: '☘'; color: var(--accent-dark); font-size: 20px; }
+
+        /* --- PREVIEW UI ON MAIN PAGE --- */
+        #main-preview-info {
+            margin-top: 15px; font-size: 10px; color: var(--accent-dark); 
+            text-align: center; max-width: 280px; opacity: 0.8;
+        }
+
+        /* --- CREATOR PANEL --- */
+        #creator-panel {
+            display: none; position: fixed; z-index: 100; background: #ffffff;
+            padding: 25px; border-radius: 25px; border: 3px solid var(--accent-dark);
+            width: 85%; max-width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center;
+        }
+
+        #upload-status { font-size: 11px; color: #d9534f; margin: 10px 0; font-weight: bold; }
+        .instruction { font-size: 11px; color: var(--accent-dark); margin-top: 25px; font-weight: bold; }
+        body.gift-mode .window-dots { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="player-container">
+        <div class="window-top">
+            <div class="window-title" id="box-title">botanical_box.exe</div>
+            <div id="secret-trigger" class="window-dots">•••</div>
+        </div>
+        <div id="photo-frame">
+            <div id="img-1" class="img-layer active"></div>
+            <div id="img-2" class="img-layer"></div>
+        </div>
+        <div id="waveform"><div id="progress-bar"></div></div>
+        <div id="crank-area"><div id="handle"><div class="handle-visual"><div class="knob-visual"></div></div></div></div>
+        <p class="instruction" id="status">wind clockwise to play</p>
+    </div>
+
+    <div id="main-preview-info" id="main-preview">
+        <i>No seeds planted yet.</i>
+    </div>
+
+    <div id="creator-panel">
+        <h3 style="margin:0">pack memory</h3>
+        <label style="display:block; font-size:10px; text-align:left; margin:15px 0 5px;">Music (Under 200MB)</label>
+        <input type="file" id="audio-input" accept="audio/*" onchange="syncPreview()">
+        <label style="display:block; font-size:10px; text-align:left; margin:10px 0 5px;">Photos (Under 200MB)</label>
+        <input type="file" id="image-input" accept="image/*" multiple onchange="syncPreview()">
+
+        <div id="upload-status"></div>
+
+        <button id="upload-btn" onclick="startUpload()" style="width: 100%; background: var(--accent-dark); color: white; border: none; padding: 14px; border-radius: 12px; cursor: pointer; font-weight: bold; margin-top: 15px;">Plant & Clone Link</button>
+        <button onclick="closePanel()" style="width: 100%; background:#eee; border:none; padding:8px; border-radius:10px; margin-top:8px; color:#666;">Cancel</button>
+    </div>
+
+    <script>
+        const MAX_SIZE = 200 * 1024 * 1024;
+        const audio = new Audio();
+        const imgLayers = [document.getElementById('img-1'), document.getElementById('img-2')];
+        let images = [];
+        let isDragging = false, lastAngle = 0, rotation = 0, currentImgIdx = -1, activeLayer = 0;
+
+        // --- PREVIEW ON MAIN PAGE ---
+        function syncPreview() {
+            const aFile = document.getElementById('audio-input').files[0];
+            const iFiles = document.getElementById('image-input').files;
+            const previewDiv = document.getElementById('main-preview-info');
+            
+            if (aFile || iFiles.length > 0) {
+                let html = "<b>Preview:</b><br>";
+                if (aFile) html += `🎵 ${aFile.name.substring(0,20)}... (${(aFile.size/1024/1024).toFixed(1)}MB)<br>`;
+                if (iFiles.length > 0) {
+                    html += `🖼️ ${iFiles.length} photos selected<br>`;
+                    // Show first image in the frame immediately
+                    const url = URL.createObjectURL(iFiles[0]);
+                    imgLayers[activeLayer].style.backgroundImage = `url("${url}")`;
+                    imgLayers[activeLayer].classList.add('active');
+                }
+                previewDiv.innerHTML = html;
+            }
+        }
+
+        // --- RELIABLE UPLOAD ENGINE ---
+        async function uploadFile(file, label) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                const fd = new FormData();
+                fd.append("reqtype", "fileupload");
+                fd.append("fileToUpload", file);
+
+                xhr.upload.onprogress = (e) => {
+                    const pct = Math.round((e.loaded / e.total) * 100);
+                    document.getElementById('upload-status').innerText = `${label}: ${pct}%`;
+                    document.getElementById('upload-status').style.color = "var(--accent-dark)";
+                };
+
+                xhr.onload = () => {
+                    if (xhr.responseText.includes("https://files.catbox.moe/")) {
+                        resolve(xhr.responseText.trim());
+                    } else {
+                        reject("Server rejected file");
+                    }
+                };
+                xhr.onerror = () => reject("Connection lost");
+                
+                // Using a more robust direct-access endpoint
+                xhr.open("POST", "https://corsproxy.io/?https://catbox.moe/user/api.php");
+                xhr.send(fd);
+            });
+        }
+
+        async function startUpload() {
+            const aFile = document.getElementById('audio-input').files[0];
+            const iFiles = document.getElementById('image-input').files;
+            if (!aFile || iFiles.length === 0) return alert("Add music and photos!");
+
+            const btn = document.getElementById('upload-btn');
+            const status = document.getElementById('upload-status');
+            btn.disabled = true;
+            status.style.display = "block";
+
+            try {
+                const aUrl = await uploadFile(aFile, "AUDIO");
+                const iUrls = [];
+                for (let i = 0; i < iFiles.length; i++) {
+                    const url = await uploadFile(iFiles[i], `PHOTO ${i+1}/${iFiles.length}`);
+                    iUrls.push(url);
+                }
+
+                const bundle = { a: aUrl, i: iUrls };
+                const encoded = btoa(encodeURIComponent(JSON.stringify(bundle)));
+                const finalURL = window.location.origin + window.location.pathname + "#mem=" + encoded;
+
+                await navigator.clipboard.writeText(finalURL);
+                alert("MEMORY CLONED!\nLink is in your clipboard.");
+                location.reload();
+            } catch (e) {
+                status.innerText = "Error: " + e + ". Try smaller files or refresh.";
+                btn.disabled = false;
+            }
+        }
+
+        // --- CORE LOGIC ---
+        function closePanel() { document.getElementById('creator-panel').style.display='none'; }
+        
+        let tap = 0;
+        document.getElementById('secret-trigger').addEventListener('touchstart', (e) => {
+            e.preventDefault(); tap++; setTimeout(() => tap = 0, 2000);
+            if(tap === 4) {
+                if(prompt("Passcode:") === "bloom") document.getElementById('creator-panel').style.display='block';
+                tap = 0;
+            }
+        });
+
+        function loadFromURL() {
+            const hash = window.location.hash;
+            if (hash.startsWith("#mem=")) {
+                const decoded = JSON.parse(decodeURIComponent(atob(hash.substring(5))));
+                audio.src = decoded.a;
+                images = decoded.i;
+                imgLayers[activeLayer].style.backgroundImage = `url("${images[0]}")`;
+                document.body.classList.add('gift-mode');
+                document.getElementById('main-preview-info').style.display = 'none';
+            }
+        }
+
+        function handleCrank(delta) {
+            if (!audio.src || delta <= 0) return;
+            if (audio.paused) audio.play();
+            audio.playbackRate = 1.2;
+            clearTimeout(window.stopT);
+            window.stopT = setTimeout(() => audio.pause(), 150);
+            
+            const pct = (audio.currentTime / audio.duration);
+            document.getElementById('progress-bar').style.width = (pct * 100) + "%";
+            const idx = Math.min(Math.floor(pct * images.length), images.length - 1);
+            if (idx !== currentImgIdx && images[idx]) {
+                currentImgIdx = idx;
+                activeLayer = 1 - activeLayer;
+                imgLayers[activeLayer].style.backgroundImage = `url("${images[idx]}")`;
+                imgLayers[activeLayer].classList.add('active');
+                imgLayers[1-activeLayer].classList.remove('active');
+            }
+        }
+
+        const getAngle = (x, y) => {
+            const rect = document.getElementById('crank-area').getBoundingClientRect();
+            return Math.atan2(y - (rect.top + rect.height/2), x - (rect.left + rect.width/2));
+        };
+
+        const move = (e) => {
+            if (!isDragging) return;
+            const pos = e.touches ? e.touches[0] : e;
+            const angle = getAngle(pos.clientX, pos.clientY);
+            let delta = angle - lastAngle;
+            if (delta > Math.PI) delta -= Math.PI * 2;
+            if (delta < -Math.PI) delta += Math.PI * 2;
+            rotation += delta;
+            document.getElementById('handle').style.transform = `rotate(${rotation}rad)`;
+            handleCrank(delta);
+            lastAngle = angle;
+        };
+
+        const h = document.getElementById('handle');
+        h.addEventListener('touchstart', (e) => { isDragging = true; lastAngle = getAngle(e.touches[0].clientX, e.touches[0].clientY); });
+        window.addEventListener('touchmove', move);
+        window.addEventListener('touchend', () => isDragging = false);
+        window.onload = loadFromURL;
+    </script>
+</body>
+</html>
+
